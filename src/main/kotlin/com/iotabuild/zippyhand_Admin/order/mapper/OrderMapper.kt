@@ -15,7 +15,6 @@ class OrderMapper {
     fun toResponse(
         order: OrderEntity,
         technician: ProfessionalEntity? = null,
-        otp: String? = null,
         paymentDetails: PaymentStatusResponse? = null
     ): OrderResponse {
         val paymentResponse = order.payment?.toResponse()
@@ -33,7 +32,6 @@ class OrderMapper {
             technicianPhoto = technician?.photo,
             technicianUid = technician?.firebaseUid,
             technicianPhone = technician?.mobile,
-            otp = otp,
             price = order.price,
             tax = order.tax,
             offerId = order.offerId,
@@ -66,7 +64,6 @@ class OrderMapper {
     fun toResponse(
         order: OrderEntity,
         technician: ProfessionalResponse?,
-        otp: String?,
         paymentDetails: PaymentStatusResponse? = null
     ): OrderResponse {
         val paymentResponse = order.payment?.toResponse()
@@ -84,7 +81,6 @@ class OrderMapper {
             technicianPhoto = technician?.photo,
             technicianUid = technician?.firebaseUid,
             technicianPhone = technician?.mobile,
-            otp = otp,
             price = order.price,
             tax = order.tax,
             offerId = order.offerId,

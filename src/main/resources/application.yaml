@@ -17,6 +17,11 @@ spring:
           use_jdbc_metadata_defaults: false
         dialect: org.hibernate.dialect.PostgreSQLDialect
 
+  flyway:
+    enabled: ${FLYWAY_ENABLED:true}
+    baseline-on-migrate: true
+    locations: classpath:db/migration
+
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     admin:
@@ -72,3 +77,34 @@ aws:
     region: ${AWS_REGION:ap-south-1}
     bucket-name: ${AWS_S3_BUCKET_NAME:fixkrobucket}
     public-url-prefix: https://fixkrobucket.s3.ap-south-1.amazonaws.com
+
+fixkro:
+  job-otp:
+    length: 6
+    expiry: 10m
+    max-attempts: 5
+    resend-cooldown: 60s
+    max-resends: 3
+    lock-duration: 15m
+    hmac-key-version: ${JOB_OTP_HMAC_KEY_VERSION:v1}
+    hmac-key: ${JOB_OTP_HMAC_KEY:}
+    encryption-key-version: ${JOB_OTP_ENC_KEY_VERSION:v1}
+    encryption-key: ${JOB_OTP_ENC_KEY:}
+    whatsapp:
+      enabled: ${WHATSAPP_OTP_ENABLED:false}
+      api-base-url: ${WHATSAPP_API_BASE_URL:https://graph.facebook.com/v20.0}
+      phone-number-id: ${WHATSAPP_PHONE_NUMBER_ID:}
+      access-token: ${WHATSAPP_ACCESS_TOKEN:}
+      start-template-name: ${WHATSAPP_START_OTP_TEMPLATE:fixkro_job_start_otp}
+      completion-template-name: ${WHATSAPP_COMPLETION_OTP_TEMPLATE:fixkro_job_completion_otp}
+      template-language: ${WHATSAPP_TEMPLATE_LANG:en}
+      webhook-app-secret: ${WHATSAPP_WEBHOOK_SECRET:}
+    rate-limit:
+      retrieval-max-requests: 30
+      retrieval-window: 1m
+      initiation-max-requests: 10
+      initiation-window: 1m
+      verify-max-requests: 15
+      verify-window: 1m
+      resend-max-requests: 5
+      resend-window: 5m

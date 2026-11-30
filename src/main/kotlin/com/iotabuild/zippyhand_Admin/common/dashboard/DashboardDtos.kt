@@ -13,7 +13,8 @@ data class DashboardStats(
     val pending: Long,
     val growthRate: String,
     val revenueData: List<ChartData>,
-    val recentOrders: List<OrderResponse>
+    val recentOrders: List<OrderResponse>,
+    val totalCustomers: Long = 0
 )
 
 data class ChartData(

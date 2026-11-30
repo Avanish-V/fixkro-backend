@@ -4,6 +4,7 @@ import com.iotabuild.zippyhand_Admin.order.entity.OrderStatus
 import com.iotabuild.zippyhand_Admin.order.service.OrderQueryService
 import com.iotabuild.zippyhand_Admin.products.service.ProductQueryService
 import com.iotabuild.zippyhand_Admin.professionals.service.ProfessionalQueryService
+import com.iotabuild.zippyhand_Admin.user.repository.UserRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDateTime
@@ -14,7 +15,8 @@ import java.util.*
 class DashboardService(
     private val orderQueryService: OrderQueryService,
     private val productQueryService: ProductQueryService,
-    private val professionalQueryService: ProfessionalQueryService
+    private val professionalQueryService: ProfessionalQueryService,
+    private val userRepository: UserRepository
 ) {
 
     @Transactional(readOnly = true)
@@ -24,6 +26,7 @@ class DashboardService(
         val totalRevenue = allOrders.sumOf { it.totalAmount }.toLong()
         val activeServices = productQueryService.getAllProducts(null).size.toLong()
         val totalProfessionals = professionalQueryService.getAllProfessionals().size.toLong()
+        val totalCustomers = userRepository.count()
 
         val today = LocalDateTime.now().withHour(0).withMinute(0).withSecond(0).withNano(0)
         val completedToday = allOrders.count { 
@@ -61,7 +64,8 @@ class DashboardService(
             pending = pending,
             growthRate = "+12%",
             revenueData = revenueData,
-            recentOrders = recentOrders
+            recentOrders = recentOrders,
+            totalCustomers = totalCustomers
         )
     }
 }

@@ -56,22 +56,4 @@ class PartnerJobController(private val jobService: PartnerJobService) {
     ): ApiResponse<JobDetailsResponse> {
         return ApiResponse.success(jobService.rejectJob(id, token.uid))
     }
-
-    @PostMapping("/{id}/send-otp")
-    fun sendOtp(
-        @PathVariable id: Long,
-        @AuthenticationPrincipal token: FirebaseToken
-    ): ApiResponse<Map<String, String>> {
-        val result = jobService.sendCompletionOtp(id, token.uid)
-        return ApiResponse.success(mapOf("message" to result))
-    }
-
-    @PostMapping("/{id}/complete")
-    fun completeJob(
-        @PathVariable id: Long,
-        @RequestParam otp: String,
-        @AuthenticationPrincipal token: FirebaseToken
-    ): ApiResponse<JobDetailsResponse> {
-        return ApiResponse.success(jobService.completeJob(id, otp, token.uid))
-    }
 }

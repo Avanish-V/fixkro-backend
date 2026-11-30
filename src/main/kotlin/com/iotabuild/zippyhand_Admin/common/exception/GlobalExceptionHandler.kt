@@ -2,6 +2,7 @@ package com.iotabuild.zippyhand_Admin.common.exception
 
 import com.iotabuild.zippyhand_Admin.common.response.ApiResponse
 import org.hibernate.exception.ConstraintViolationException
+import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.MethodArgumentNotValidException
@@ -40,6 +41,21 @@ class GlobalExceptionHandler {
         return ResponseEntity
             .status(HttpStatus.BAD_REQUEST)
             .body(ApiResponse.Companion.error(ex.message ?: "Invalid request"))
+    }
+
+    // Catches DB-level unique constraint violations (e.g. duplicate mobile number)
+    @ExceptionHandler(DataIntegrityViolationException::class)
+    fun handleDataIntegrity(ex: DataIntegrityViolationException): ResponseEntity<ApiResponse<Nothing>> {
+        val cause = ex.rootCause?.message ?: ex.message ?: "Data integrity violation"
+        val userMessage = when {
+            cause.contains("mobile", ignoreCase = true) -> "A professional with this mobile number already exists."
+            cause.contains("email", ignoreCase = true) -> "A professional with this email already exists."
+            cause.contains("duplicate key", ignoreCase = true) -> "A record with this value already exists."
+            else -> "Data conflict: a unique value constraint was violated."
+        }
+        return ResponseEntity
+            .status(HttpStatus.CONFLICT)
+            .body(ApiResponse.Companion.error(userMessage, ErrorCode.CONFLICT))
     }
 
     @ExceptionHandler(Exception::class)

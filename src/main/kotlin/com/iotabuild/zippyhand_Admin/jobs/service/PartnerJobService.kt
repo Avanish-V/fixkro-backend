@@ -1,6 +1,5 @@
 package com.iotabuild.zippyhand_Admin.jobs.service
 
-import com.iotabuild.inAppOTP.OtpService
 import com.iotabuild.zippyhand_Admin.jobs.dto.*
 import com.iotabuild.zippyhand_Admin.jobs.entity.JobAssignment
 import com.iotabuild.zippyhand_Admin.jobs.repository.JobAssignmentRepository
@@ -8,12 +7,9 @@ import com.iotabuild.zippyhand_Admin.notification.dto.SendNotificationRequest
 import com.iotabuild.zippyhand_Admin.notification.model.DeliveryStrategy
 import com.iotabuild.zippyhand_Admin.notification.service.NotificationService
 import com.iotabuild.zippyhand_Admin.order.service.OrderLifecycleService
-import com.iotabuild.zippyhand_Admin.wallet.service.WalletService
 import org.slf4j.LoggerFactory
-import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import java.math.BigDecimal
 import java.time.LocalDateTime
 import java.util.concurrent.CompletableFuture
 
@@ -21,9 +17,6 @@ import java.util.concurrent.CompletableFuture
 class PartnerJobService(
     private val repository: JobAssignmentRepository,
     private val orderLifecycleService: OrderLifecycleService,
-    private val otpService: OtpService,
-    private val walletService: WalletService,
-    private val passwordEncoder: PasswordEncoder,
     private val notificationService: NotificationService
 ) {
     private val logger = LoggerFactory.getLogger(PartnerJobService::class.java)
@@ -69,8 +62,6 @@ class PartnerJobService(
         assignment.status = "ACCEPTED"
         assignment.acceptedAt = LocalDateTime.now()
 
-        orderLifecycleService.markOrderInProgress(assignment.orderId)
-
         return toDetailsResponse(repository.save(assignment))
     }
 
@@ -89,46 +80,6 @@ class PartnerJobService(
 
         assignment.status = "REJECTED"
         return toDetailsResponse(repository.save(assignment))
-    }
-
-    fun sendCompletionOtp(assignmentId: Long, uid: String): String {
-        val assignment = repository.findById(assignmentId).orElseThrow { RuntimeException("Assignment not found") }
-        if (assignment.uid != uid) throw RuntimeException("Unauthorized to perform this action")
-        
-        return "Please ask the customer for the OTP displayed in their Zippyhand mobile app."
-    }
-
-    @Transactional
-    fun completeJob(assignmentId: Long, otp: String, uid: String): JobDetailsResponse {
-        val assignment = repository.findById(assignmentId).orElseThrow { RuntimeException("Assignment not found") }
-        if (assignment.uid != uid) throw RuntimeException("Unauthorized to perform this action")
-        if (assignment.status == "COMPLETED") throw RuntimeException("Job is already completed")
-        
-        val order = orderLifecycleService.findByOrderId(assignment.orderId)
-            ?: throw RuntimeException("Order not found")
-
-        val otpRecord = otpService.getOtpRecord(order.orderId)
-            ?: throw RuntimeException("No active OTP found")
-
-        val isOtpValid = passwordEncoder.matches(otp, otpRecord.otpHash)
-        if (!isOtpValid) {
-            logger.warn("Invalid OTP attempt for order ${order.orderId}")
-            throw RuntimeException("Invalid OTP provided")
-        }
-            
-        assignment.status = "COMPLETED"
-        assignment.completedAt = LocalDateTime.now()
-        repository.save(assignment)
-
-        orderLifecycleService.markOrderCompleted(order.orderId)
-
-        val totalPrice = BigDecimal(order.totalAmount)
-        val commission = BigDecimal.ZERO
-        walletService.recordJobEarning(uid, order.orderId, order.productTitle, totalPrice, commission)
-        
-        logger.info("Job completed successfully for order ${order.orderId}")
-        
-        return toDetailsResponse(assignment)
     }
 
     @Transactional

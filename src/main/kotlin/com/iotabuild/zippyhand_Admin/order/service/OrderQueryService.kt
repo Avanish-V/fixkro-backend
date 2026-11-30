@@ -1,6 +1,5 @@
 package com.iotabuild.zippyhand_Admin.order.service
 
-import com.iotabuild.inAppOTP.OtpService
 import com.iotabuild.zippyhand_Admin.jobs.service.PartnerJobService
 import com.iotabuild.zippyhand_Admin.order.dto.OrderResponse
 import com.iotabuild.zippyhand_Admin.order.entity.OrderEntity
@@ -21,7 +20,6 @@ class OrderQueryService(
     private val orderRepository: OrderRepository,
     private val partnerJobService: PartnerJobService,
     private val professionalQueryService: ProfessionalQueryService,
-    private val otpService: OtpService,
     private val paymentRepository: PaymentRepository,
     private val orderMapper: OrderMapper
 ) {
@@ -72,15 +70,10 @@ class OrderQueryService(
             }
         } else null
 
-        // OTP visibility
-        val decryptedOtp = if (showTechIdentity && latestAssignment != null) {
-            otpService.decryptOtpForCustomer(order.orderId)
-        } else null
-        
         val paymentDetails = paymentRepository.findByOrderId(order.orderId)
             .map { it.toStatusResponse() }
             .orElse(null)
 
-        return orderMapper.toResponse(order, technician, decryptedOtp, paymentDetails)
+        return orderMapper.toResponse(order, technician, paymentDetails)
     }
 }

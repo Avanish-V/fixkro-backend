@@ -37,7 +37,8 @@ class PartnerController(
         return ApiResponse.success(response)
     }
 
-    @PostMapping("/me/update")
+    @PatchMapping
+        ("/me/update")
     fun updateMyProfile(
         @AuthenticationPrincipal token: FirebaseToken,
         @Valid @RequestBody request: CreateProfessionalRequest

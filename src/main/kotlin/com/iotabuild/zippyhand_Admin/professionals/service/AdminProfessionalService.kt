@@ -1,5 +1,6 @@
 package com.iotabuild.zippyhand_Admin.professionals.service
 
+import com.iotabuild.zippyhand_Admin.common.exception.ApiException
 import com.iotabuild.zippyhand_Admin.professionals.dto.CreateProfessionalRequest
 import com.iotabuild.zippyhand_Admin.professionals.dto.ProfessionalResponse
 import com.iotabuild.zippyhand_Admin.professionals.dto.UpdateProfessionalRequest
@@ -17,12 +18,20 @@ class AdminProfessionalService(
 
     @Transactional
     fun createProfessional(request: CreateProfessionalRequest): ProfessionalResponse {
+        // Check mobile uniqueness before inserting
+        val mobile = request.mobile ?: ""
+        if (mobile.isNotBlank()) {
+            professionalRepository.findByMobile(mobile)?.let {
+                throw ApiException.conflict("A professional with mobile number '$mobile' already exists.")
+            }
+        }
+
         val entity = ProfessionalEntity(
             firebaseUid = request.firebaseUid ?: "",
             email = request.email ?: "",
             name = request.name,
             photo = request.photo ?: "",
-            mobile = request.mobile ?: "",
+            mobile = mobile,
             address = request.address,
             expertise = request.expertise,
             aadhar = request.aadhar,
@@ -36,7 +45,17 @@ class AdminProfessionalService(
     fun updateProfessional(id: Long, request: UpdateProfessionalRequest): ProfessionalResponse {
         val existing = professionalRepository.findById(id)
             .orElseThrow { NoSuchElementException("Professional not found with id: $id") }
-        
+
+        // Check mobile uniqueness: only reject if the mobile belongs to a DIFFERENT professional
+        val newMobile = request.mobile
+        if (!newMobile.isNullOrBlank() && newMobile != existing.mobile) {
+            professionalRepository.findByMobile(newMobile)?.let { conflict ->
+                if (conflict.id != id) {
+                    throw ApiException.conflict("Mobile number '$newMobile' is already in use by another professional.")
+                }
+            }
+        }
+
         val updated = existing.copy(
             firebaseUid = request.firebaseUid ?: existing.firebaseUid,
             email = request.email ?: existing.email,

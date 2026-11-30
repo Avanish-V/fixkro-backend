@@ -84,6 +84,9 @@ data class PaymentStatusResponse(
     val paymentMode: String? = null,
     val paymentMessage: String? = null,
     val bankReference: String? = null,
+    val customerName: String? = null,
+    val customerPhone: String? = null,
+    val customerEmail: String? = null,
     val paymentTime: java.time.LocalDateTime? = null,
     val createdAt: java.time.LocalDateTime = java.time.LocalDateTime.now(),
     val updatedAt: java.time.LocalDateTime = java.time.LocalDateTime.now()
@@ -102,6 +105,9 @@ fun com.iotabuild.zippyhand_Admin.payment.entity.Payment.toStatusResponse(): Pay
         paymentMode = this.paymentMode,
         paymentMessage = this.paymentMessage,
         bankReference = this.bankReference,
+        customerName = this.customerName,
+        customerPhone = this.customerPhone,
+        customerEmail = this.customerEmail,
         paymentTime = this.paymentTime,
         createdAt = this.createdAt,
         updatedAt = this.updatedAt

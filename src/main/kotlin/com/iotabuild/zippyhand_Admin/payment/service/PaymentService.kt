@@ -518,6 +518,12 @@ class PaymentService(
         return paymentRepository.findById(id)
     }
 
+    @Transactional(readOnly = true)
+    fun getAllPayments(): List<PaymentStatusResponse> {
+        return paymentRepository.findAll(org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "createdAt"))
+            .map { toPaymentStatusResponse(it) }
+    }
+
     fun toPaymentStatusResponse(payment: Payment): PaymentStatusResponse {
         return payment.toStatusResponse()
     }

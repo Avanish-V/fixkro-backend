@@ -21,12 +21,6 @@ data class JobAssignment(
     
     var status: String = "PENDING", // PENDING, ACCEPTED, REJECTED, COMPLETED
     
-    @Column(name = "otp")
-    var otp: String? = null,
-    
-    @Column(name = "otp_expiry")
-    var otpExpiry: LocalDateTime? = null,
-    
     val assignedAt: LocalDateTime = LocalDateTime.now(),
     var acceptedAt: LocalDateTime? = null,
     var completedAt: LocalDateTime? = null

@@ -7,10 +7,15 @@ import jakarta.validation.Valid
 import org.springframework.web.bind.annotation.*
 
 @RestController
-@RequestMapping("/api/v1/payment")
+@RequestMapping(*["/api/v1/payment", "/api/v1/admin/payment"])
 class PaymentController(
     private val paymentService: PaymentService
 ) {
+
+    @GetMapping(*["/all", ""])
+    fun getAllPayments(): ApiResponse<List<PaymentStatusResponse>> {
+        return ApiResponse.success(paymentService.getAllPayments())
+    }
 
     @PostMapping("/create")
     fun createPaymentOrder(@Valid @RequestBody request: CreatePaymentOrderRequest): ApiResponse<PaymentOrderResponse> {

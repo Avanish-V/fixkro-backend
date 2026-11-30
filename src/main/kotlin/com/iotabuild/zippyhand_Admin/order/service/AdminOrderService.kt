@@ -1,7 +1,9 @@
 package com.iotabuild.zippyhand_Admin.order.service
 
-import com.iotabuild.inAppOTP.OtpService
 import com.iotabuild.zippyhand_Admin.jobs.service.PartnerJobService
+import com.iotabuild.zippyhand_Admin.jobotp.application.JobOtpCommandService
+import com.iotabuild.zippyhand_Admin.jobotp.domain.model.ActorType
+import com.iotabuild.zippyhand_Admin.jobotp.domain.model.LifecycleEventType
 import com.iotabuild.zippyhand_Admin.notification.dto.SendNotificationRequest
 import com.iotabuild.zippyhand_Admin.notification.model.DeliveryStrategy
 import com.iotabuild.zippyhand_Admin.notification.service.NotificationService
@@ -19,7 +21,7 @@ class AdminOrderService(
     private val orderRepository: OrderRepository,
     private val professionalQueryService: ProfessionalQueryService,
     private val partnerJobService: PartnerJobService,
-    private val otpService: OtpService,
+    private val jobOtpCommandService: JobOtpCommandService,
     private val notificationService: NotificationService,
     private val queryService: OrderQueryService
 ) {
@@ -35,6 +37,12 @@ class AdminOrderService(
         if (newStatus == OrderStatus.COMPLETED) {
             order.completedAt = LocalDateTime.now()
         } else if (newStatus == OrderStatus.CANCELLED) {
+            jobOtpCommandService.revokeActiveChallengesForOrder(
+                orderId = order.orderId,
+                actorUid = "ADMIN",
+                actorType = ActorType.ADMIN,
+                reasonEventType = LifecycleEventType.BOOKING_CANCELLED
+            )
             partnerJobService.cancelAssignmentsForOrder(
                 orderId = order.orderId,
                 reason = "Order cancelled by administrator",
@@ -51,12 +59,14 @@ class AdminOrderService(
         val technician = professionalQueryService.getProfessionalById(technicianId)
 
         logger.info("Assigning technician {} to order {}", technicianId, order.orderId)
-        
-        try {
-            otpService.generateAndSaveOtp(order.orderId)
-        } catch (e: Exception) {
-            logger.error("Failed to generate OTP for order ${order.orderId}: ${e.message}")
-        }
+
+        // Revoke any active OTP challenges bound to a previous assignment
+        jobOtpCommandService.revokeActiveChallengesForOrder(
+            orderId = order.orderId,
+            actorUid = "ADMIN",
+            actorType = ActorType.ADMIN,
+            reasonEventType = LifecycleEventType.TECHNICIAN_REASSIGNED
+        )
 
         partnerJobService.assignJob(
             orderId = order.orderId,
@@ -97,7 +107,12 @@ class AdminOrderService(
     @Transactional
     fun unassignTechnician(orderId: Long): OrderResponse {
         val order = orderRepository.findById(orderId).orElseThrow { RuntimeException("Order not found") }
-        otpService.deleteOtp(order.orderId)
+        jobOtpCommandService.revokeActiveChallengesForOrder(
+            orderId = order.orderId,
+            actorUid = "ADMIN",
+            actorType = ActorType.ADMIN,
+            reasonEventType = LifecycleEventType.TECHNICIAN_REASSIGNED
+        )
         
         partnerJobService.unassignTechnicians(order.orderId)
 

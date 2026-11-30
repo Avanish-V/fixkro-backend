@@ -3,6 +3,9 @@ package com.iotabuild.zippyhand_Admin.order.service
 import com.google.firebase.auth.FirebaseToken
 import com.iotabuild.zippyhand_Admin.address.service.AddressService
 import com.iotabuild.zippyhand_Admin.jobs.service.PartnerJobService
+import com.iotabuild.zippyhand_Admin.jobotp.application.JobOtpCommandService
+import com.iotabuild.zippyhand_Admin.jobotp.domain.model.ActorType
+import com.iotabuild.zippyhand_Admin.jobotp.domain.model.LifecycleEventType
 import com.iotabuild.zippyhand_Admin.order.dto.*
 import com.iotabuild.zippyhand_Admin.order.entity.*
 import com.iotabuild.zippyhand_Admin.order.repository.OrderPaymentRepository
@@ -29,7 +32,8 @@ class CustomerOrderService(
     private val productQueryService: ProductQueryService,
     private val pricingService: PricingService,
     private val queryService: OrderQueryService,
-    private val partnerJobService: PartnerJobService
+    private val partnerJobService: PartnerJobService,
+    private val jobOtpCommandService: JobOtpCommandService
 ) {
     private val logger = LoggerFactory.getLogger(CustomerOrderService::class.java)
 
@@ -140,6 +144,13 @@ class CustomerOrderService(
             }
         }
         val savedOrder = orderRepository.save(order)
+
+        jobOtpCommandService.revokeActiveChallengesForOrder(
+            orderId = order.orderId,
+            actorUid = token.uid,
+            actorType = ActorType.CUSTOMER,
+            reasonEventType = LifecycleEventType.BOOKING_CANCELLED
+        )
 
         // Delegate job assignment cancellation and notification to PartnerJobService
         partnerJobService.cancelAssignmentsForOrder(

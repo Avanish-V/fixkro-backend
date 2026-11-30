@@ -26,4 +26,5 @@ class AdminUserController(
     ): ApiResponse<UserResponse> {
         return ApiResponse.success(adminUserService.updateStatus(uid, status))
     }
+
 }

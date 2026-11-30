@@ -34,7 +34,6 @@ data class OrderResponse(
     val technicianPhoto: String?,
     val technicianUid: String?,
     val technicianPhone: String?,
-    val otp: String?,
     val price: Int,
     val tax: Int,
     val offerId: Long?,
