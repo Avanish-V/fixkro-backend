@@ -7,6 +7,7 @@ import com.iotabuild.zippyhand_Admin.jobotp.domain.model.LifecycleEventType
 import com.iotabuild.zippyhand_Admin.notification.dto.SendNotificationRequest
 import com.iotabuild.zippyhand_Admin.notification.model.DeliveryStrategy
 import com.iotabuild.zippyhand_Admin.notification.service.NotificationService
+import com.iotabuild.zippyhand_Admin.notification.service.PartnerNotificationService
 import com.iotabuild.zippyhand_Admin.order.dto.OrderResponse
 import com.iotabuild.zippyhand_Admin.order.entity.OrderStatus
 import com.iotabuild.zippyhand_Admin.order.repository.OrderRepository
@@ -23,6 +24,7 @@ class AdminOrderService(
     private val partnerJobService: PartnerJobService,
     private val jobOtpCommandService: JobOtpCommandService,
     private val notificationService: NotificationService,
+    private val partnerNotificationService: PartnerNotificationService,
     private val queryService: OrderQueryService
 ) {
     private val logger = LoggerFactory.getLogger(AdminOrderService::class.java)
@@ -60,6 +62,10 @@ class AdminOrderService(
 
         logger.info("Assigning technician {} to order {}", technicianId, order.orderId)
 
+        if(order.status == OrderStatus.ASSIGNED) {
+
+        }
+
         // Revoke any active OTP challenges bound to a previous assignment
         jobOtpCommandService.revokeActiveChallengesForOrder(
             orderId = order.orderId,
@@ -80,25 +86,36 @@ class AdminOrderService(
 
         try {
             val scheduledTimeStr = order.scheduledAt?.toString() ?: "Not Scheduled"
+            val productTitle = order.productTitle ?: "Service"
+            val notifPayload = mapOf(
+                "orderId" to order.orderId,
+                "technicianName" to technician.name,
+                "productTitle" to productTitle,
+                "scheduledAt" to scheduledTimeStr,
+                "customerName" to (order.fullName ?: "Customer"),
+                "address" to listOfNotNull(order.addressLine1, order.city).joinToString(", ")
+            )
+
             notificationService.enqueue(
                 SendNotificationRequest(
                     userId = technician.firebaseUid,
                     idempotencyKey = "assignment_${order.orderId}_$technicianId",
-                    strategy = DeliveryStrategy.SINGLE_CHANNEL,
+                    strategy = DeliveryStrategy.FALLBACK_CHAIN,
                     templateId = "NEW_JOB_ASSIGNED",
-                    payload = mapOf(
-                        "orderId" to order.orderId,
-                        "technicianName" to technician.name,
-                        "productTitle" to order.productTitle,
-                        "scheduledAt" to scheduledTimeStr,
-                        "customerName" to order.fullName,
-                        "address" to "${order.addressLine1}, ${order.city}"
-                    )
+                    payload = notifPayload
                 ),
-                sync = true
+                sync = false
+            )
+
+            // 2. Always persist an in-app inbox entry so the partner notification bell
+            //    works even when FCM tokens are not yet registered.
+            partnerNotificationService.saveNotification(
+                userUid = technician.firebaseUid,
+                title = "New Job Assigned",
+                body = "You have a new job: $productTitle scheduled at $scheduledTimeStr"
             )
         } catch (e: Exception) {
-            logger.error("Failed to enqueue notification for order ${order.orderId}: ${e.message}")
+            logger.error("Failed to enqueue job-assign notification for order ${order.orderId}: ${e.message}")
         }
         
         return queryService.getOrder(orderRepository.save(order).id)

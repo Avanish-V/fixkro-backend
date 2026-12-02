@@ -25,17 +25,26 @@ spring:
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     admin:
-      auto-create: false # Stop blocking startup waiting for Kafka
+      auto-create: true  # Allow Kafka admin to auto-create declared topics
+      fail-fast: false   # Don't block startup if Kafka is unreachable
     properties:
-      request.timeout.ms: 5000 # Shorten the timeout
+      request.timeout.ms: 5000       # Shorten connection timeout
+      metadata.max.age.ms: 30000     # Refresh metadata every 30 s
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all          # Wait for all in-sync replicas to acknowledge
+      retries: 3
+      retry.backoff.ms: 500
     consumer:
       group-id: zippyhand-admin-group
       auto-offset-reset: earliest
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      enable-auto-commit: false      # Let Spring manage commits
+    listener:
+      ack-mode: RECORD               # Commit after each record is processed
+      missing-topics-fatal: false    # Don't crash on startup if topic missing
   data:
     redis:
       host: ${REDIS_HOST:localhost}
@@ -87,9 +96,9 @@ fixkro:
     max-resends: 3
     lock-duration: 15m
     hmac-key-version: ${JOB_OTP_HMAC_KEY_VERSION:v1}
-    hmac-key: ${JOB_OTP_HMAC_KEY:}
+    hmac-key: ${JOB_OTP_HMAC_KEY:6b833314ad5c7a4bced433af729ae8c7611b0a125e15cc75d696dfc662db62d8c3faa663923e544ab8219373f823de6e}
     encryption-key-version: ${JOB_OTP_ENC_KEY_VERSION:v1}
-    encryption-key: ${JOB_OTP_ENC_KEY:}
+    encryption-key: ${JOB_OTP_ENC_KEY:Bul5xnUjz1Yd7YldIlBcIX+CX9rzMRGqr1S53HloeXY=}
     whatsapp:
       enabled: ${WHATSAPP_OTP_ENABLED:false}
       api-base-url: ${WHATSAPP_API_BASE_URL:https://graph.facebook.com/v20.0}

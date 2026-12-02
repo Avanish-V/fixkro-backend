@@ -63,6 +63,39 @@ class NotificationDataInitializer(
                 channel = Channel.SMS,
                 content = "Zippyhand: New job assigned! {{productTitle}} at {{scheduledAt}}. Details: {{orderId}}",
                 subject = null
+            ),
+            // ── Cancellation templates ───────────────────────────────────────────
+            Template(
+                id = "JOB_CANCELLED_BY_CUSTOMER_PUSH_en",
+                templateId = "JOB_CANCELLED_BY_CUSTOMER",
+                locale = "en",
+                channel = Channel.PUSH,
+                content = "Booking cancelled: {{productTitle}} (Order #{{orderId}}) has been cancelled by the customer. Reason: {{reason}}",
+                subject = "Job Cancelled by Customer"
+            ),
+            Template(
+                id = "JOB_CANCELLED_BY_CUSTOMER_SMS_en",
+                templateId = "JOB_CANCELLED_BY_CUSTOMER",
+                locale = "en",
+                channel = Channel.SMS,
+                content = "Zippyhand: Job cancelled by customer. Order #{{orderId}} – {{productTitle}}. Reason: {{reason}}",
+                subject = null
+            ),
+            Template(
+                id = "JOB_CANCELLED_BY_ADMIN_PUSH_en",
+                templateId = "JOB_CANCELLED_BY_ADMIN",
+                locale = "en",
+                channel = Channel.PUSH,
+                content = "Booking cancelled: {{productTitle}} (Order #{{orderId}}) has been cancelled by admin. Reason: {{reason}}",
+                subject = "Job Cancelled"
+            ),
+            Template(
+                id = "JOB_CANCELLED_BY_ADMIN_SMS_en",
+                templateId = "JOB_CANCELLED_BY_ADMIN",
+                locale = "en",
+                channel = Channel.SMS,
+                content = "Zippyhand: Job cancelled. Order #{{orderId}} – {{productTitle}}. Reason: {{reason}}",
+                subject = null
             )
         )
 

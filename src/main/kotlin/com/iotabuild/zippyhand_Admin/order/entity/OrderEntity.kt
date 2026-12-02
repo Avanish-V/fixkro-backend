@@ -99,10 +99,8 @@ class OrderEntity(
     fun canTransitionTo(newStatus: OrderStatus): Boolean {
         return when (this.status) {
             OrderStatus.CREATED -> newStatus in listOf(OrderStatus.ASSIGNED, OrderStatus.CANCELLED)
-            OrderStatus.ASSIGNED -> newStatus in listOf(OrderStatus.ARRIVED, OrderStatus.CREATED, OrderStatus.CANCELLED)
-            OrderStatus.ARRIVED -> newStatus in listOf(OrderStatus.IN_PROGRESS, OrderStatus.CANCELLED)
-            OrderStatus.IN_PROGRESS -> newStatus in listOf(OrderStatus.COMPLETION_REQUESTED, OrderStatus.CANCELLED)
-            OrderStatus.COMPLETION_REQUESTED -> !hasActiveDispute && newStatus in listOf(OrderStatus.COMPLETED, OrderStatus.CANCELLED)
+            OrderStatus.ASSIGNED -> newStatus in listOf(OrderStatus.IN_PROGRESS, OrderStatus.CREATED, OrderStatus.CANCELLED)
+            OrderStatus.IN_PROGRESS -> !hasActiveDispute && newStatus in listOf(OrderStatus.COMPLETED, OrderStatus.CANCELLED)
             OrderStatus.COMPLETED -> false
             OrderStatus.CANCELLED -> false
         }
@@ -112,9 +110,7 @@ class OrderEntity(
 enum class OrderStatus {
     CREATED,
     ASSIGNED,
-    ARRIVED,
     IN_PROGRESS,
-    COMPLETION_REQUESTED,
     COMPLETED,
     CANCELLED
 }
